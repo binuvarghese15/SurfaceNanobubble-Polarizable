@@ -1,0 +1,29 @@
+# Commands to include in the LAMMPS input script
+
+# adapt the pair_style command as needed
+pair_style hybrid/overlay ... coul/long/cs 12.0 thole 2.600 12.0
+
+# data file with Drude oscillators added
+read_data data-p.lmp
+
+# pair interactions with Drude particles written to file
+# Thole damping recommended if more than 1 Drude per molecule
+include pair-drude.lmp
+
+# atom groups convenient for thermostats (see package documentation), etc.
+group ATOMS type 1 2 3 4 5 6 7 8 9
+group CORES type 2
+group DRUDES type 10
+
+# flag for each atom type: [C]ore, [D]rude, [N]on-polarizable
+fix DRUDE all drude N C N N N N N N N D
+
+# ATTENTION!
+#  * read_data may need 'extra/special/per/atom' keyword, LAMMPS will exit with a message.
+#  * If using fix shake the group-ID must not include Drude particles.
+#    Use group ATOMS for example.
+#  * Give all I<=J pair interactions, no mixing.
+#  * Pair style coul/long/cs from CORESHELL package is used for interactions
+#    of Drude particles. Alternatively pair lj/cut/thole/long could be used,
+#    avoiding hybrid/overlay and allowing mixing. See doc pages.
+

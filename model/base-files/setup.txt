@@ -1,0 +1,4 @@
+python3 fftool 30000 swm4-ndp.zmat 600 n2.zmat 1 gnc.pdb 1 plate.pdb 28 LI.zmat 28 CL.zmat -c -b 204.2,61.41,130
+correct file pack.inp
+python3 fftool 30000 swm4-ndp.zmat 600 n2.zmat 1 gnc.pdb 1 plate.pdb 28 LI.zmat 28 CL.zmat -c -b 204.2,61.41,130 -l
+python3 polarizer.py -q -f drude.dff data.lmp data-p.lmp

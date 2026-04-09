@@ -1,0 +1,102 @@
+package gpu 0 pair/only on#neigh no 
+units real
+boundary p p f
+
+atom_style full
+bond_style harmonic
+angle_style harmonic
+special_bonds lj/coul 0.0 0.0 0.5
+
+pair_style 		lj/cut/coul/long 15.0 15.0
+kspace_style 		pppm 1.0e-4
+kspace_modify		slab 3.0
+
+log			 irun2-WGN-ION-0.log
+
+read_data data-p.lmp 
+neigh_modify one 4000
+#######################################################
+pair_coeff    *    *      0     0
+pair_coeff    2    2      0.210939     3.183950  # ODw ODw SWM4-NDP
+pair_coeff    2    4      0.123511     3.25197   # N1  ODw (LB)	
+pair_coeff    2    5      0.107200     3.3215    # CA1 ODw (Prassana et.al 2017)
+pair_coeff    2    6      0.107200     3.3215    # CA2 ODw (Prassana et.al 2017)
+pair_coeff    2    7      0.107200     3.3215    # CA3 ODw (Prassana et.al 2017)
+pair_coeff    4    4      0.072320     3.3200    # N1  N1 from P2,P1
+pair_coeff    4    5      0.082887     3.3883    # N1  CA1 ; LB[{} - 4]; C(graphene) eps:0.095kcal/mol ,sig:3.4567 ; Rahul 2017
+pair_coeff    4    6      0.082887     3.3883    # N1  CA2 ; LB[{} - 4]
+pair_coeff    4    7      0.082887     3.3883    # N1  CA3 ; LB[{} - 4]
+
+pair_coeff    2    8      0.266501     2.296975  # ODw Li  ; Joung-Cheathem
+pair_coeff    2    9      0.051961     4.006975  # ODw Cl  ; Joung-Cheathem
+pair_coeff    4    8      0.156045     2.365     # N1  Li  ; LB
+pair_coeff    4    9      0.030425     4.075     # N1  Cl  ; LB
+pair_coeff    5    8      0.178847     2.43335   # CA1 Li  ; LB
+pair_coeff    5    9      0.034871     4.14335   # CA1 Cl  ; LB
+pair_coeff    6    8      0.178847     2.43335   # CA2 Li  ; LB
+pair_coeff    6    9      0.034871     4.14335   # CA2 Cl  ; LB
+pair_coeff    7    8      0.178847     2.43335   # CA3 Li  ; LB
+pair_coeff    7    9      0.034871     4.14335   # CA3 Cl  ; LB
+
+pair_coeff    8    8      0.3367       1.41      # Li  Li  ; Joung-Cheathem
+pair_coeff    8    9      0.065648     3.12      # Li  Cl  ; LB
+pair_coeff    9    9      0.0128       4.83      # Cl  Cl  ; Joung-Cheathem
+###########################################################
+group ATOMS type 1 2 3 
+group CORES type 2
+group DRUDES type 10
+group SOL type 1 2 3 10 8 9
+group NIT type 4
+group uplate type 7
+group GRA type 5 6
+group IONS type 8 9
+
+variable TK equal 298.0
+variable TDK equal 1.0
+variable PBAR equal 1.0
+variable zpos equal xcm(uplate,z)
+
+# flag for each atom type: [C]ore, [D]rude, [N]on-polarizable
+fix DRUDE all drude N C N N N N N N N D
+
+delete_bonds ATOMS multi
+comm_modify vel yes
+
+velocity ATOMS create ${TK} 44690
+velocity DRUDES create ${TDK} 44690
+
+compute TEMP SOL temp/drude
+#compute TATOM NIT temp 
+
+dump 		dmp all dcd 1000 irun2-WGN-ION-0.dcd
+fix TEMP SOL langevin/drude ${TK} 100. 1256 ${TDK} 20. 13977 zero yes
+fix RIGID ATOMS rigid/nve/small molecule
+fix NVE DRUDES nve
+fix NVE_IONS IONS nve
+
+thermo_style custom step etotal ke pe ebond evdwl ecoul elong press vol c_TEMP[1] c_TEMP[2] v_zpos
+thermo 1000
+
+run    50000
+#############################################
+variable                 moving equal count(uplate)
+variable                 fz equal $(-1.0*0.101325*lx*ly/(69.4786*100*v_moving)) #1 atm
+
+fix			 fLplate GRA setforce 0.0 0.0 0.0
+
+fix                      ff1 uplate setforce 0.0 0.0 NULL                      
+fix                      ff2 uplate aveforce 0.0 0.0 v_fz
+fix			 fNve uplate nve
+
+run		300000
+undump          dmp
+unfix		ff1
+unfix		ff2
+unfix		fNve
+unfix		TEMP
+unfix           RIGID
+unfix		NVE
+unfix		NVE_IONS
+reset_timestep  0
+write_restart    irun2-WGN-ION-0.res
+

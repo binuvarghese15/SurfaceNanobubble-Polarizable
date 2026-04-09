@@ -1,0 +1,12 @@
+filetype pdb
+tolerance 2.0
+discale 2.0
+output fluid0.pdb
+
+structure nitro.pdb
+number 650
+resnumbers 2                                                 
+inside box -28. -29. 3. 28. 29. 14.
+end structure
+
+

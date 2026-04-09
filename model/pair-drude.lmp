@@ -1,0 +1,6 @@
+# interactions involving Drude particles
+pair_coeff    *  10* coul/long/cs
+# Thole damping if more than 1 Drude per molecule
+pair_coeff    2    2 thole   0.978
+pair_coeff    2   10 thole   0.978
+pair_coeff   10   10 thole   0.978
